@@ -7,6 +7,7 @@ export type RoomId =
   | "quarto"
   | "banheiro"
   | "area_servico"
+  | "varanda"
   | "geral";
 
 /**
