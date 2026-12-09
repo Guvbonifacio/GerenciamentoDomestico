@@ -23,7 +23,7 @@ function countTasks(tasks: Task[]): TaskCounts {
     completed: 0,
     overdue: 0,
     today: 0,
-    byRoom: { cozinha: 0, sala: 0, quarto: 0, banheiro: 0, area_servico: 0, geral: 0 },
+    byRoom: { cozinha: 0, sala: 0, quarto: 0, banheiro: 0, area_servico: 0, varanda: 0, geral: 0 },
   };
   for (const task of tasks) {
     if (task.completed) {

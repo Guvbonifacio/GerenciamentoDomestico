@@ -18,10 +18,11 @@ export interface Room {
 
 export const ROOMS: Room[] = [
   { id: "cozinha", label: "Cozinha", icon: "silverware-fork-knife", color: "#F59E0B" },
-  { id: "sala", label: "Sala", icon: "sofa", color: "#8B5CF6" },
+  { id: "sala", label: "Sala", icon: "sofa", color: "#DB2777" },
   { id: "quarto", label: "Quarto", icon: "bed", color: "#3B82F6" },
   { id: "banheiro", label: "Banheiro", icon: "shower", color: "#06B6D4" },
   { id: "area_servico", label: "Área de Serviço", icon: "washing-machine", color: "#10B981" },
+  { id: "varanda", label: "Varanda", icon: "balcony", color: "#558B2F" },
   { id: "geral", label: "Geral", icon: "home", color: "#64748B" },
 ];
 
