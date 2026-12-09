@@ -1,16 +1,49 @@
 // Tela para criar uma nova tarefa (abre como modal).
-// Código será adicionado nas próximas etapas.
 
-import { Text, View, StyleSheet } from "react-native";
+import * as Haptics from "expo-haptics";
+import { router } from "expo-router";
+import { useSQLiteContext } from "expo-sqlite";
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from "react-native";
+
+import { TaskForm } from "@/components/TaskForm";
+import { Spacing } from "@/constants/theme";
+import { createTask } from "@/db/tasks";
+import { useResponsive } from "@/hooks/useResponsive";
+import type { TaskInput } from "@/types/task";
 
 export default function NewTaskScreen() {
+  const db = useSQLiteContext();
+  const { horizontalPadding } = useResponsive();
+
+  async function handleSubmit(input: TaskInput) {
+    await createTask(db, input);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    router.back(); // Fecha o modal; a lista recarrega sozinha.
+  }
+
   return (
-    <View style={styles.container}>
-      <Text>Nova tarefa (em construção)</Text>
-    </View>
+    <KeyboardAvoidingView
+      style={styles.flex}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingHorizontal: horizontalPadding }]}
+        keyboardShouldPersistTaps="handled"
+      >
+        <TaskForm submitLabel="Adicionar tarefa" onSubmit={handleSubmit} />
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: "center", justifyContent: "center" },
+  flex: {
+    flex: 1,
+  },
+  content: {
+    width: "100%",
+    maxWidth: 640, // No tablet, o formulário não estica além disso.
+    alignSelf: "center",
+    paddingVertical: Spacing.xl,
+  },
 });
