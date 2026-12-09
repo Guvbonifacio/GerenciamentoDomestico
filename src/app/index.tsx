@@ -1,20 +1,21 @@
 // Tela principal: lista de tarefas com filtros e botão para criar.
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { Alert, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { EmptyState } from "@/components/EmptyState";
 import { FilterBar } from "@/components/FilterBar";
+import { RoomSection } from "@/components/RoomSection";
 import { TaskItem } from "@/components/TaskItem";
-import { getRoom } from "@/constants/rooms";
+import { getRoom, ROOMS } from "@/constants/rooms";
 import { Radius, Spacing } from "@/constants/theme";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import { useResponsive } from "@/hooks/useResponsive";
 import { useTasks, type TaskCounts } from "@/hooks/useTasks";
-import type { Task, TaskFilters } from "@/types/task";
+import type { RoomId, Task, TaskFilters } from "@/types/task";
 
 const DEFAULT_FILTERS: TaskFilters = { status: "pending", room: "all", urgency: "all" };
 
@@ -82,48 +83,63 @@ export default function HomeScreen() {
 
   const empty = emptyMessage(filters);
 
+  // Agrupa as tarefas por cômodo, na mesma ordem da lista ROOMS.
+  const groups = useMemo(() => {
+    const byRoom = new Map<RoomId, Task[]>();
+    for (const task of tasks) {
+      const list = byRoom.get(task.room) ?? [];
+      list.push(task);
+      byRoom.set(task.room, list);
+    }
+    return ROOMS.filter((room) => byRoom.has(room.id)).map((room) => ({
+      room: room.id,
+      tasks: byRoom.get(room.id)!,
+    }));
+  }, [tasks]);
+
   const list = (
-    <FlatList
-      // Mudar o número de colunas exige recriar a lista, por isso a "key".
-      key={`list-${listColumns}`}
-      data={tasks}
-      keyExtractor={(task) => String(task.id)}
-      numColumns={listColumns}
-      columnWrapperStyle={listColumns > 1 ? styles.columnWrapper : undefined}
+    <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={[
         styles.listContent,
         { paddingHorizontal: horizontalPadding, paddingBottom: insets.bottom + 100 },
       ]}
-      ListHeaderComponent={
-        showSidebar ? undefined : (
-          <View style={styles.header}>
-            <Summary counts={counts} />
-            <FilterBar filters={filters} onChange={setFilters} counts={counts} />
-          </View>
-        )
-      }
-      ListEmptyComponent={
-        loading ? undefined : (
-          <EmptyState
-            icon={filters.status === "completed" ? "history" : "broom"}
-            title={empty.title}
-            message={empty.message}
-          />
-        )
-      }
-      renderItem={({ item }) => (
-        <View style={listColumns > 1 ? styles.gridItem : undefined}>
-          <TaskItem
-            task={item}
-            onToggle={handleToggle}
-            onPress={handleOpen}
-            onLongPress={handleDelete}
-          />
+    >
+      {!showSidebar && (
+        <View style={styles.header}>
+          <Summary counts={counts} />
+          <FilterBar filters={filters} onChange={setFilters} counts={counts} />
         </View>
       )}
-      ItemSeparatorComponent={() => <View style={{ height: Spacing.md }} />}
-    />
+
+      {!loading && groups.length === 0 && (
+        <EmptyState
+          icon={filters.status === "completed" ? "history" : "broom"}
+          title={empty.title}
+          message={empty.message}
+        />
+      )}
+
+      {/* Um container por cômodo */}
+      {groups.map((group) => (
+        <RoomSection
+          key={group.room}
+          room={group.room}
+          count={group.tasks.length}
+          columns={listColumns}
+        >
+          {group.tasks.map((task) => (
+            <TaskItem
+              key={task.id}
+              task={task}
+              onToggle={handleToggle}
+              onPress={handleOpen}
+              onLongPress={handleDelete}
+            />
+          ))}
+        </RoomSection>
+      ))}
+    </ScrollView>
   );
 
   return (
@@ -191,16 +207,10 @@ const styles = StyleSheet.create({
   },
   header: {
     gap: Spacing.lg,
-    marginBottom: Spacing.lg,
   },
   listContent: {
     paddingTop: Spacing.md,
-  },
-  columnWrapper: {
-    gap: Spacing.md,
-  },
-  gridItem: {
-    flex: 1,
+    gap: Spacing.lg,
   },
   summary: {
     gap: 2,
