@@ -66,6 +66,7 @@ export function TaskItem({ task, onToggle, onPress, onLongPress }: TaskItemProps
       setTimeout(() => onToggle(task), COMPLETE_DELAY);
     } else {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      cardOpacity.value = withTiming(1, { duration: 200 });
       onToggle(task);
     }
   }
