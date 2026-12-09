@@ -43,6 +43,28 @@ function ChipRow({ vertical, children }: { vertical: boolean; children: ReactNod
   );
 }
 
+/** Container (cartão) de um grupo de filtros, com título e ícone. */
+function FilterSection({
+  title,
+  icon,
+  children,
+}: {
+  title: string;
+  icon: IconName;
+  children: ReactNode;
+}) {
+  const { colors } = useAppTheme();
+  return (
+    <View style={[styles.section, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <View style={styles.sectionHeader}>
+        <MaterialCommunityIcons name={icon} size={16} color={colors.textMuted} />
+        <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>{title}</Text>
+      </View>
+      {children}
+    </View>
+  );
+}
+
 export function FilterBar({ filters, onChange, counts, layout = "horizontal" }: FilterBarProps) {
   const { colors } = useAppTheme();
   const vertical = layout === "vertical";
@@ -61,7 +83,9 @@ export function FilterBar({ filters, onChange, counts, layout = "horizontal" }: 
   return (
     <View style={[styles.container, vertical && styles.containerVertical]}>
       {/* Status: controle segmentado */}
-      <View style={[styles.segmented, { backgroundColor: colors.surfaceAlt }]}>
+      <View
+        style={[styles.segmented, { backgroundColor: colors.surface, borderColor: colors.border }]}
+      >
         {statusOptions.map((option) => {
           const active = filters.status === option.value;
           return (
@@ -70,11 +94,11 @@ export function FilterBar({ filters, onChange, counts, layout = "horizontal" }: 
               onPress={() => onChange({ ...filters, status: option.value })}
               accessibilityRole="tab"
               accessibilityState={{ selected: active }}
-              style={[styles.segment, active && { backgroundColor: colors.surface }]}
+              style={[styles.segment, active && { backgroundColor: colors.primary }]}
             >
               <Text
                 numberOfLines={1}
-                style={[styles.segmentText, { color: active ? colors.text : colors.textMuted }]}
+                style={[styles.segmentText, { color: active ? colors.onPrimary : colors.textMuted }]}
               >
                 {option.label}
                 {option.count ? ` (${option.count})` : ""}
@@ -85,73 +109,75 @@ export function FilterBar({ filters, onChange, counts, layout = "horizontal" }: 
       </View>
 
       {/* Urgência */}
-      {vertical && <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>DATA</Text>}
-      <ChipRow vertical={vertical}>
-        {URGENCY_OPTIONS.map((option) => {
-          const active = filters.urgency === option.value;
-          const count = urgencyCount[option.value];
-          const isAlert = option.value === "overdue" && !!count;
-          const tint = active ? colors.onPrimary : isAlert ? colors.danger : colors.text;
-          return (
-            <Pressable
-              key={option.value}
-              onPress={() => onChange({ ...filters, urgency: option.value })}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-              style={[
-                styles.chip,
-                { backgroundColor: active ? colors.primary : colors.surfaceAlt },
-              ]}
-            >
-              <MaterialCommunityIcons name={option.icon} size={16} color={tint} />
-              <Text style={[styles.chipText, { color: tint }]}>
-                {option.label}
-                {count ? ` · ${count}` : ""}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ChipRow>
+      <FilterSection title="DATA" icon="calendar-month-outline">
+        <ChipRow vertical={vertical}>
+          {URGENCY_OPTIONS.map((option) => {
+            const active = filters.urgency === option.value;
+            const count = urgencyCount[option.value];
+            const isAlert = option.value === "overdue" && !!count;
+            const tint = active ? colors.onPrimary : isAlert ? colors.danger : colors.text;
+            return (
+              <Pressable
+                key={option.value}
+                onPress={() => onChange({ ...filters, urgency: option.value })}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                style={[
+                  styles.chip,
+                  { backgroundColor: active ? colors.primary : colors.surfaceAlt },
+                ]}
+              >
+                <MaterialCommunityIcons name={option.icon} size={16} color={tint} />
+                <Text style={[styles.chipText, { color: tint }]}>
+                  {option.label}
+                  {count ? ` · ${count}` : ""}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ChipRow>
+      </FilterSection>
 
       {/* Cômodos */}
-      {vertical && <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>CÔMODO</Text>}
-      <ChipRow vertical={vertical}>
-        <Pressable
-          onPress={() => onChange({ ...filters, room: "all" })}
-          accessibilityRole="button"
-          accessibilityState={{ selected: filters.room === "all" }}
-          style={[
-            styles.chip,
-            { backgroundColor: filters.room === "all" ? colors.primary : colors.surfaceAlt },
-          ]}
-        >
-          <MaterialCommunityIcons
-            name="home-group"
-            size={16}
-            color={filters.room === "all" ? colors.onPrimary : colors.text}
-          />
-          <Text
+      <FilterSection title="CÔMODO" icon="floor-plan">
+        <ChipRow vertical={vertical}>
+          <Pressable
+            onPress={() => onChange({ ...filters, room: "all" })}
+            accessibilityRole="button"
+            accessibilityState={{ selected: filters.room === "all" }}
             style={[
-              styles.chipText,
-              { color: filters.room === "all" ? colors.onPrimary : colors.text },
+              styles.chip,
+              { backgroundColor: filters.room === "all" ? colors.primary : colors.surfaceAlt },
             ]}
           >
-            Todos
-          </Text>
-        </Pressable>
-        {ROOMS.map((room) => (
-          <RoomChip
-            key={room.id}
-            room={room.id}
-            count={counts.byRoom[room.id]}
-            selected={filters.room === room.id}
-            // Tocar de novo no cômodo selecionado volta para "Todos".
-            onPress={() =>
-              onChange({ ...filters, room: filters.room === room.id ? "all" : room.id })
-            }
-          />
-        ))}
-      </ChipRow>
+            <MaterialCommunityIcons
+              name="home-group"
+              size={16}
+              color={filters.room === "all" ? colors.onPrimary : colors.text}
+            />
+            <Text
+              style={[
+                styles.chipText,
+                { color: filters.room === "all" ? colors.onPrimary : colors.text },
+              ]}
+            >
+              Todos
+            </Text>
+          </Pressable>
+          {ROOMS.map((room) => (
+            <RoomChip
+              key={room.id}
+              room={room.id}
+              count={counts.byRoom[room.id]}
+              selected={filters.room === room.id}
+              // Tocar de novo no cômodo selecionado volta para "Todos".
+              onPress={() =>
+                onChange({ ...filters, room: filters.room === room.id ? "all" : room.id })
+              }
+            />
+          ))}
+        </ChipRow>
+      </FilterSection>
     </View>
   );
 }
@@ -161,12 +187,13 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
   },
   containerVertical: {
-    gap: Spacing.lg,
+    gap: Spacing.md,
   },
   segmented: {
     flexDirection: "row",
     padding: 3,
     borderRadius: Radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   segment: {
     flex: 1,
@@ -178,15 +205,24 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600",
   },
+  section: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: Radius.lg,
+    padding: Spacing.md,
+    gap: Spacing.sm,
+  },
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.xs,
+  },
   sectionTitle: {
     fontSize: 12,
     fontWeight: "700",
     letterSpacing: 0.8,
-    marginBottom: -Spacing.sm,
   },
   scrollRow: {
     gap: Spacing.sm,
-    paddingRight: Spacing.lg,
   },
   wrapRow: {
     flexDirection: "row",
