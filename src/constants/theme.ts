@@ -20,9 +20,9 @@ export interface ThemeColors {
 }
 
 export const LightColors: ThemeColors = {
-  background: "#F4F6FA",
+  background: "#EEF3FB", // azul bem claro
   surface: "#FFFFFF",
-  surfaceAlt: "#E9EDF5",
+  surfaceAlt: "#E3E9F2",
   text: "#111827",
   textMuted: "#6B7280",
   border: "#E2E6EE",
@@ -34,7 +34,7 @@ export const LightColors: ThemeColors = {
 };
 
 export const DarkColors: ThemeColors = {
-  background: "#0F1115",
+  background: "#0D111C", // azul-marinho bem escuro
   surface: "#1A1D24",
   surfaceAlt: "#252A33",
   text: "#F3F4F6",
