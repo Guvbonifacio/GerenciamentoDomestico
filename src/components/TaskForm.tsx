@@ -10,7 +10,15 @@ import { ROOMS } from "@/constants/rooms";
 import { Radius, Spacing } from "@/constants/theme";
 import { useAppTheme } from "@/hooks/useAppTheme";
 import type { TaskInput } from "@/types/task";
-import { addDays, formatDueDate, parseDateKey, toDateKey, todayKey } from "@/utils/dates";
+import {
+  addDays,
+  annualDueDate,
+  formatDueDate,
+  MONTH_SHORT,
+  parseDateKey,
+  toDateKey,
+  todayKey,
+} from "@/utils/dates";
 import { RECURRENCE_OPTIONS } from "@/utils/recurrence";
 
 interface TaskFormProps {
@@ -20,6 +28,8 @@ interface TaskFormProps {
   onSubmit: (input: TaskInput) => void | Promise<void>;
   /** Se informado, mostra o botão "Excluir tarefa" (tela de edição). */
   onDelete?: () => void;
+  /** Tarefa anual: troca "Repetir" e "Data" pela escolha do mês. */
+  annual?: boolean;
 }
 
 const EMPTY_TASK: TaskInput = {
@@ -30,7 +40,13 @@ const EMPTY_TASK: TaskInput = {
   dueDate: null,
 };
 
-export function TaskForm({ initialValues = EMPTY_TASK, submitLabel, onSubmit, onDelete }: TaskFormProps) {
+export function TaskForm({
+  initialValues = EMPTY_TASK,
+  submitLabel,
+  onSubmit,
+  onDelete,
+  annual = false,
+}: TaskFormProps) {
   const { colors, isDark } = useAppTheme();
 
   const [title, setTitle] = useState(initialValues.title);
@@ -40,6 +56,11 @@ export function TaskForm({ initialValues = EMPTY_TASK, submitLabel, onSubmit, on
   const [dueDate, setDueDate] = useState(initialValues.dueDate);
   const [showPicker, setShowPicker] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Mês da tarefa anual (0 = janeiro). Começa no mês salvo ou no mês atual.
+  const initialMonth = initialValues.dueDate
+    ? parseDateKey(initialValues.dueDate).getMonth()
+    : new Date().getMonth();
+  const [month, setMonth] = useState(initialMonth);
 
   const canSave = title.trim().length > 0 && !saving;
 
@@ -58,13 +79,25 @@ export function TaskForm({ initialValues = EMPTY_TASK, submitLabel, onSubmit, on
     if (!canSave) return;
     setSaving(true);
     try {
-      await onSubmit({
-        title: title.trim(),
-        notes: notes.trim() || null,
-        room,
-        recurrence,
-        dueDate,
-      });
+      if (annual) {
+        // Se o mês não mudou, mantém o prazo que já estava salvo.
+        const keepDate = initialValues.dueDate && month === initialMonth;
+        await onSubmit({
+          title: title.trim(),
+          notes: notes.trim() || null,
+          room,
+          recurrence: "yearly",
+          dueDate: keepDate ? initialValues.dueDate : annualDueDate(month),
+        });
+      } else {
+        await onSubmit({
+          title: title.trim(),
+          notes: notes.trim() || null,
+          room,
+          recurrence,
+          dueDate,
+        });
+      }
     } finally {
       setSaving(false);
     }
@@ -83,7 +116,7 @@ export function TaskForm({ initialValues = EMPTY_TASK, submitLabel, onSubmit, on
         <TextInput
           value={title}
           onChangeText={setTitle}
-          placeholder="Ex.: Lavar a louça"
+          placeholder={annual ? "Ex.: Limpar a caixa d'água" : "Ex.: Lavar a louça"}
           placeholderTextColor={colors.textMuted}
           style={[inputStyle, styles.titleInput]}
           autoFocus={!initialValues.title}
@@ -102,90 +135,130 @@ export function TaskForm({ initialValues = EMPTY_TASK, submitLabel, onSubmit, on
         </View>
       </View>
 
-      {/* Recorrência */}
-      <View style={styles.field}>
-        <Text style={[styles.label, { color: colors.textMuted }]}>REPETIR</Text>
-        <View style={[styles.segmented, { backgroundColor: colors.surfaceAlt }]}>
-          {RECURRENCE_OPTIONS.map((option) => {
-            const active = recurrence === option.value;
-            return (
-              <Pressable
-                key={option.value}
-                onPress={() => setRecurrence(option.value)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                style={[styles.segment, active && { backgroundColor: colors.surface }]}
-              >
-                <MaterialCommunityIcons
-                  name={option.icon}
-                  size={18}
-                  color={active ? colors.primary : colors.textMuted}
-                />
-                <Text style={[styles.segmentText, { color: active ? colors.text : colors.textMuted }]}>
-                  {option.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-        {recurrence !== "none" && (
+      {/* Mês (só para tarefas anuais) */}
+      {annual && (
+        <View style={styles.field}>
+          <Text style={[styles.label, { color: colors.textMuted }]}>MÊS</Text>
+          <View style={styles.monthGrid}>
+            {MONTH_SHORT.map((name, index) => {
+              const active = month === index;
+              return (
+                <Pressable
+                  key={name}
+                  onPress={() => setMonth(index)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  style={[
+                    styles.monthCell,
+                    {
+                      backgroundColor: active ? colors.primary : colors.surface,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.chipText, { color: active ? colors.onPrimary : colors.text }]}>
+                    {name}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
           <Text style={[styles.hint, { color: colors.textMuted }]}>
-            Ao concluir, a próxima ocorrência é criada automaticamente.
+            A tarefa vence no fim do mês escolhido e se repete todo ano.
           </Text>
-        )}
-      </View>
+        </View>
+      )}
+
+      {/* Recorrência */}
+      {!annual && (
+        <View style={styles.field}>
+          <Text style={[styles.label, { color: colors.textMuted }]}>REPETIR</Text>
+          <View
+            style={[styles.segmented, { backgroundColor: colors.surface, borderColor: colors.border }]}
+          >
+            {RECURRENCE_OPTIONS.map((option) => {
+              const active = recurrence === option.value;
+              return (
+                <Pressable
+                  key={option.value}
+                  onPress={() => setRecurrence(option.value)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  style={[styles.segment, active && { backgroundColor: colors.primary }]}
+                >
+                  <MaterialCommunityIcons
+                    name={option.icon}
+                    size={18}
+                    color={active ? colors.onPrimary : colors.textMuted}
+                  />
+                  <Text style={[styles.segmentText, { color: active ? colors.onPrimary : colors.textMuted }]}>
+                    {option.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          {recurrence !== "none" && (
+            <Text style={[styles.hint, { color: colors.textMuted }]}>
+              Ao concluir, a próxima ocorrência é criada automaticamente.
+            </Text>
+          )}
+        </View>
+      )}
 
       {/* Data */}
-      <View style={styles.field}>
-        <Text style={[styles.label, { color: colors.textMuted }]}>DATA</Text>
-        <View style={styles.wrapRow}>
-          {quickDates.map((option) => {
-            const active = dueDate === option.value;
-            return (
-              <Pressable
-                key={option.label}
-                onPress={() => {
-                  setDueDate(option.value);
-                  setShowPicker(false);
-                }}
-                style={[styles.chip, { backgroundColor: active ? colors.primary : colors.surfaceAlt }]}
-              >
-                <Text style={[styles.chipText, { color: active ? colors.onPrimary : colors.text }]}>
-                  {option.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-          <Pressable
-            onPress={() => setShowPicker((v) => !v)}
-            style={[styles.chip, { backgroundColor: isCustomDate ? colors.primary : colors.surfaceAlt }]}
-          >
-            <MaterialCommunityIcons
-              name="calendar-edit"
-              size={16}
-              color={isCustomDate ? colors.onPrimary : colors.text}
-            />
-            <Text style={[styles.chipText, { color: isCustomDate ? colors.onPrimary : colors.text }]}>
-              {isCustomDate && dueDate ? formatDueDate(dueDate) : "Escolher…"}
-            </Text>
-          </Pressable>
-        </View>
+      {!annual && (
+        <View style={styles.field}>
+          <Text style={[styles.label, { color: colors.textMuted }]}>DATA</Text>
+          <View style={styles.wrapRow}>
+            {quickDates.map((option) => {
+              const active = dueDate === option.value;
+              return (
+                <Pressable
+                  key={option.label}
+                  onPress={() => {
+                    setDueDate(option.value);
+                    setShowPicker(false);
+                  }}
+                  style={[styles.chip, { backgroundColor: active ? colors.primary : colors.surface }]}
+                >
+                  <Text style={[styles.chipText, { color: active ? colors.onPrimary : colors.text }]}>
+                    {option.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+            <Pressable
+              onPress={() => setShowPicker((v) => !v)}
+              style={[styles.chip, { backgroundColor: isCustomDate ? colors.primary : colors.surface }]}
+            >
+              <MaterialCommunityIcons
+                name="calendar-edit"
+                size={16}
+                color={isCustomDate ? colors.onPrimary : colors.text}
+              />
+              <Text style={[styles.chipText, { color: isCustomDate ? colors.onPrimary : colors.text }]}>
+                {isCustomDate && dueDate ? formatDueDate(dueDate) : "Escolher…"}
+              </Text>
+            </Pressable>
+          </View>
 
-        {showPicker && (
-          <DateTimePicker
-            mode="date"
-            value={dueDate ? parseDateKey(dueDate) : new Date()}
-            display={Platform.OS === "ios" ? "inline" : "default"}
-            themeVariant={isDark ? "dark" : "light"}
-            accentColor={colors.primary}
-            onValueChange={(_event, date) => {
-              setDueDate(toDateKey(date));
-              setShowPicker(false);
-            }}
-            onDismiss={() => setShowPicker(false)}
-          />
-        )}
-      </View>
+          {showPicker && (
+            <DateTimePicker
+              mode="date"
+              value={dueDate ? parseDateKey(dueDate) : new Date()}
+              display={Platform.OS === "ios" ? "inline" : "default"}
+              themeVariant={isDark ? "dark" : "light"}
+              accentColor={colors.primary}
+              onValueChange={(_event, date) => {
+                setDueDate(toDateKey(date));
+                setShowPicker(false);
+              }}
+              onDismiss={() => setShowPicker(false)}
+            />
+          )}
+        </View>
+      )}
 
       {/* Observações */}
       <View style={styles.field}>
@@ -265,6 +338,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     padding: 3,
     borderRadius: Radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   segment: {
     flex: 1,
@@ -279,6 +353,19 @@ const styles = StyleSheet.create({
   },
   hint: {
     fontSize: 13,
+  },
+  monthGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: Spacing.sm,
+  },
+  monthCell: {
+    width: "22%",
+    flexGrow: 1,
+    alignItems: "center",
+    paddingVertical: Spacing.md,
+    borderRadius: Radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   chip: {
     flexDirection: "row",

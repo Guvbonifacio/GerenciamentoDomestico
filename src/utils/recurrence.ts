@@ -2,7 +2,7 @@
 
 import type { IconName } from "@/constants/rooms";
 import type { Recurrence } from "@/types/task";
-import { addDays, parseDateKey, toDateKey, todayKey } from "@/utils/dates";
+import { addDays, endOfMonthKey, parseDateKey, toDateKey, todayKey } from "@/utils/dates";
 
 export const RECURRENCE_OPTIONS: { value: Recurrence; label: string; icon: IconName }[] = [
   { value: "none", label: "Única", icon: "numeric-1-circle-outline" },
@@ -12,6 +12,7 @@ export const RECURRENCE_OPTIONS: { value: Recurrence; label: string; icon: IconN
 ];
 
 export function getRecurrenceLabel(recurrence: Recurrence): string {
+  if (recurrence === "yearly") return "Anual";
   return RECURRENCE_OPTIONS.find((o) => o.value === recurrence)?.label ?? "Única";
 }
 
@@ -43,7 +44,11 @@ export function getNextDueDate(recurrence: Recurrence, dueDate: string | null): 
   do {
     if (recurrence === "daily") next = addDays(base, step);
     else if (recurrence === "weekly") next = addDays(base, step * 7);
-    else next = addMonths(base, step);
+    else if (recurrence === "yearly") {
+      // Anual: último dia do mesmo mês, no ano seguinte.
+      const date = parseDateKey(base);
+      next = endOfMonthKey(date.getFullYear() + step, date.getMonth());
+    } else next = addMonths(base, step);
     step++;
   } while (next <= today);
 

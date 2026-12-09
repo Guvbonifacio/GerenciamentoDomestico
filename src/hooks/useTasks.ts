@@ -54,16 +54,25 @@ function applyFilters(tasks: Task[], filters: TaskFilters): Task[] {
   return filtered;
 }
 
-export function useTasks(filters: TaskFilters) {
+/**
+ * "regular" = tarefas do dia a dia (tela principal).
+ * "annual"  = só as tarefas anuais (tela de tarefas anuais).
+ */
+export type TaskScope = "regular" | "annual";
+
+export function useTasks(filters: TaskFilters, scope: TaskScope = "regular") {
   const db = useSQLiteContext();
   const [allTasks, setAllTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
     const tasks = await getAllTasks(db);
-    setAllTasks(tasks);
+    // Separa as tarefas anuais das demais.
+    setAllTasks(
+      tasks.filter((t) => (scope === "annual") === (t.recurrence === "yearly"))
+    );
     setLoading(false);
-  }, [db]);
+  }, [db, scope]);
 
   // Recarrega sempre que a tela volta a aparecer
   // (ex.: depois de criar ou editar uma tarefa).

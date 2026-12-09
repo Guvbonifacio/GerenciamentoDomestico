@@ -32,9 +32,11 @@ interface TaskItemProps {
   onPress: (task: Task) => void;
   /** Toque longo no cartão: excluir. */
   onLongPress: (task: Task) => void;
+  /** Esconde data e recorrência (usado na lista anual, que já agrupa por mês). */
+  hideSchedule?: boolean;
 }
 
-export function TaskItem({ task, onToggle, onPress, onLongPress }: TaskItemProps) {
+export function TaskItem({ task, onToggle, onPress, onLongPress, hideSchedule = false }: TaskItemProps) {
   const { colors } = useAppTheme();
 
   // "checked" muda na hora do toque, antes do banco, para a resposta ser imediata.
@@ -127,7 +129,7 @@ export function TaskItem({ task, onToggle, onPress, onLongPress }: TaskItemProps
           <View style={styles.meta}>
             <RoomChip room={task.room} size="sm" />
 
-            {task.dueDate ? (
+            {task.dueDate && !hideSchedule ? (
               <View style={styles.metaItem}>
                 <MaterialCommunityIcons
                   name={urgency === "overdue" ? "alert-circle-outline" : "calendar-blank-outline"}
@@ -141,7 +143,7 @@ export function TaskItem({ task, onToggle, onPress, onLongPress }: TaskItemProps
               </View>
             ) : null}
 
-            {task.recurrence !== "none" ? (
+            {task.recurrence !== "none" && !hideSchedule ? (
               <View style={styles.metaItem}>
                 <MaterialCommunityIcons name="repeat" size={14} color={colors.textMuted} />
                 <Text style={[styles.metaText, { color: colors.textMuted }]}>

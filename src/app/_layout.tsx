@@ -1,8 +1,9 @@
 // Layout raiz: abre o banco de dados, aplica o tema claro/escuro e define a navegação.
 
 import { Suspense } from "react";
-import { ActivityIndicator, View } from "react-native";
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
+import { ActivityIndicator, Pressable, View } from "react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from "expo-router";
 import { SQLiteProvider } from "expo-sqlite";
 import { StatusBar } from "expo-status-bar";
 
@@ -43,16 +44,42 @@ export default function RootLayout() {
           <Stack
             screenOptions={{
               headerShadowVisible: false,
+              headerTitleAlign: "center",
               headerTitleStyle: { fontWeight: "700" },
               contentStyle: { backgroundColor: colors.background },
             }}
           >
-            <Stack.Screen name="index" options={{ title: "Tarefas da Casa", headerLargeTitle: true }} />
+            <Stack.Screen
+              name="index"
+              options={{
+                title: "Tarefas Apto 52",
+                // Acesso discreto às tarefas anuais: ícone pequeno e cinza no canto.
+                headerRight: () => (
+                  <Pressable
+                    onPress={() => router.push("/annual")}
+                    hitSlop={12}
+                    accessibilityRole="button"
+                    accessibilityLabel="Tarefas anuais"
+                  >
+                    <MaterialCommunityIcons
+                      name="calendar-star"
+                      size={22}
+                      color={colors.textMuted}
+                    />
+                  </Pressable>
+                ),
+              }}
+            />
             <Stack.Screen
               name="task/new"
               options={{ title: "Nova tarefa", presentation: "modal" }}
             />
             <Stack.Screen name="task/[id]" options={{ title: "Editar tarefa" }} />
+            <Stack.Screen name="annual/index" options={{ title: "Tarefas anuais" }} />
+            <Stack.Screen
+              name="annual/new"
+              options={{ title: "Nova tarefa anual", presentation: "modal" }}
+            />
           </Stack>
         </SQLiteProvider>
       </Suspense>

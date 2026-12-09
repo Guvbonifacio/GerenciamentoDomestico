@@ -98,6 +98,7 @@ export default function EditTaskScreen() {
           submitLabel="Salvar alterações"
           onSubmit={handleSubmit}
           onDelete={handleDelete}
+          annual={task.recurrence === "yearly"}
         />
       </ScrollView>
     </KeyboardAvoidingView>

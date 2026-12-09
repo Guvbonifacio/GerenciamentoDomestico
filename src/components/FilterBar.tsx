@@ -108,8 +108,9 @@ export function FilterBar({ filters, onChange, counts, layout = "horizontal" }: 
         })}
       </View>
 
-      {/* Urgência */}
-      <FilterSection title="DATA" icon="calendar-month-outline">
+      {/* Data e cômodo no mesmo container */}
+      <FilterSection title="FILTROS" icon="filter-variant">
+        {vertical && <Text style={[styles.rowLabel, { color: colors.textMuted }]}>Data</Text>}
         <ChipRow vertical={vertical}>
           {URGENCY_OPTIONS.map((option) => {
             const active = filters.urgency === option.value;
@@ -136,10 +137,8 @@ export function FilterBar({ filters, onChange, counts, layout = "horizontal" }: 
             );
           })}
         </ChipRow>
-      </FilterSection>
 
-      {/* Cômodos */}
-      <FilterSection title="CÔMODO" icon="floor-plan">
+        {vertical && <Text style={[styles.rowLabel, { color: colors.textMuted }]}>Cômodo</Text>}
         <ChipRow vertical={vertical}>
           <Pressable
             onPress={() => onChange({ ...filters, room: "all" })}
@@ -209,7 +208,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: Radius.lg,
     padding: Spacing.md,
-    gap: Spacing.sm,
+    gap: Spacing.md,
   },
   sectionHeader: {
     flexDirection: "row",
@@ -220,6 +219,11 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "700",
     letterSpacing: 0.8,
+  },
+  rowLabel: {
+    fontSize: 13,
+    fontWeight: "600",
+    marginTop: Spacing.xs,
   },
   scrollRow: {
     gap: Spacing.sm,

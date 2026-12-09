@@ -9,8 +9,11 @@ export type RoomId =
   | "area_servico"
   | "geral";
 
-/** Frequência de repetição da tarefa. "none" = tarefa única. */
-export type Recurrence = "none" | "daily" | "weekly" | "monthly";
+/**
+ * Frequência de repetição da tarefa. "none" = tarefa única.
+ * "yearly" = tarefa anual (aparece só na lista de tarefas anuais).
+ */
+export type Recurrence = "none" | "daily" | "weekly" | "monthly" | "yearly";
 
 /** Uma tarefa como ela fica salva no banco de dados. */
 export interface Task {
